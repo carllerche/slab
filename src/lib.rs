@@ -260,14 +260,14 @@ pub struct IterMut<'a, T> {
 }
 
 /// A draining iterator for `Slab`
-pub struct DrainWithKeys<'a, T> {
-    inner: iter::Enumerate<vec::Drain<'a, Entry<T>>>,
-    len: usize,
+pub struct Drain<'a, T> {
+    inner: DrainWithKeys<'a, T>,
 }
 
 /// A draining iterator for `Slab`
-pub struct Drain<'a, T> {
-    inner: DrainWithKeys<'a, T>,
+pub struct DrainWithKeys<'a, T> {
+    inner: iter::Enumerate<vec::Drain<'a, Entry<T>>>,
+    len: usize,
 }
 
 #[derive(Clone)]
