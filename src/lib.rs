@@ -261,7 +261,8 @@ pub struct IterMut<'a, T> {
 
 /// A draining iterator for `Slab`
 pub struct Drain<'a, T> {
-    inner: DrainWithKeys<'a, T>,
+    inner: vec::Drain<'a, Entry<T>>,
+    len: usize,
 }
 
 /// A draining iterator for `Slab`
@@ -1259,8 +1260,12 @@ impl<T> Slab<T> {
     /// assert!(slab.is_empty());
     /// ```
     pub fn drain(&mut self) -> Drain<'_, T> {
+        let old_len = self.len;
+        self.len = 0;
+        self.next = 0;
         Drain {
-            inner: self.drain_with_keys(),
+            inner: self.entries.drain(..),
+            len: old_len,
         }
     }
 
@@ -1657,23 +1662,39 @@ impl<T> Iterator for Drain<'_, T> {
     type Item = T;
 
     fn next(&mut self) -> Option<Self::Item> {
-        self.inner.next().map(|(_, v)| v)
+        for entry in &mut self.inner {
+            if let Entry::Occupied(v) = entry {
+                self.len -= 1;
+                return Some(v);
+            }
+        }
+
+        debug_assert_eq!(self.len, 0);
+        None
     }
 
     fn size_hint(&self) -> (usize, Option<usize>) {
-        self.inner.size_hint()
+        (self.len, Some(self.len))
     }
 }
 
 impl<T> DoubleEndedIterator for Drain<'_, T> {
     fn next_back(&mut self) -> Option<Self::Item> {
-        self.inner.next_back().map(|(_, v)| v)
+        while let Some(entry) = self.inner.next_back() {
+            if let Entry::Occupied(v) = entry {
+                self.len -= 1;
+                return Some(v);
+            }
+        }
+
+        debug_assert_eq!(self.len, 0);
+        None
     }
 }
 
 impl<T> ExactSizeIterator for Drain<'_, T> {
     fn len(&self) -> usize {
-        self.inner.len()
+        self.len
     }
 }
 
