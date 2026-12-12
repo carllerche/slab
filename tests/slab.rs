@@ -714,11 +714,8 @@ fn drain_rev() {
     }
     slab.remove(9);
 
-    let mut drain = slab.drain();
-    assert_eq!(drain.next_back(), Some(8));
-
-    let vals: Vec<_> = drain.rev().collect();
-    assert_eq!(vals, (0..8).rev().collect::<Vec<_>>());
+    let vals: Vec<u64> = slab.drain().rev().collect();
+    assert_eq!(vals, (0..9).rev().collect::<Vec<u64>>());
 }
 
 #[test]

@@ -1447,15 +1447,15 @@ where
     }
 }
 
-impl<T> fmt::Debug for DrainWithKeys<'_, T> {
-    fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
-        fmt.debug_struct("DrainWithKeys").finish()
-    }
-}
-
 impl<T> fmt::Debug for Drain<'_, T> {
     fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
         fmt.debug_struct("Drain").finish()
+    }
+}
+
+impl<T> fmt::Debug for DrainWithKeys<'_, T> {
+    fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt.debug_struct("DrainWithKeys").finish()
     }
 }
 
