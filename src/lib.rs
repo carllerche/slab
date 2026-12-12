@@ -260,9 +260,14 @@ pub struct IterMut<'a, T> {
 }
 
 /// A draining iterator for `Slab`
-pub struct Drain<'a, T> {
+pub struct DrainWithKeys<'a, T> {
     inner: iter::Enumerate<vec::Drain<'a, Entry<T>>>,
     len: usize,
+}
+
+/// A draining iterator for `Slab`
+pub struct Drain<'a, T> {
+    inner: DrainWithKeys<'a, T>,
 }
 
 #[derive(Clone)]
@@ -1245,6 +1250,38 @@ impl<T> Slab<T> {
     /// {
     ///     let mut drain = slab.drain();
     ///
+    ///     assert_eq!(Some(0), drain.next());
+    ///     assert_eq!(Some(1), drain.next());
+    ///     assert_eq!(Some(2), drain.next());
+    ///     assert_eq!(None, drain.next());
+    /// }
+    ///
+    /// assert!(slab.is_empty());
+    /// ```
+    pub fn drain(&mut self) -> Drain<'_, T> {
+        Drain {
+            inner: self.drain_with_keys(),
+        }
+    }
+
+    /// Like [`drain`](Self::drain), but yields `(key, value)` tuples
+    ///
+    /// Note: Elements are removed even if the iterator is only partially
+    /// consumed or not consumed at all.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use slab::*;
+    /// let mut slab = Slab::new();
+    ///
+    /// let _ = slab.insert(0);
+    /// let _ = slab.insert(1);
+    /// let _ = slab.insert(2);
+    ///
+    /// {
+    ///     let mut drain = slab.drain_with_keys();
+    ///
     ///     assert_eq!(Some((0, 0)), drain.next());
     ///     assert_eq!(Some((1, 1)), drain.next());
     ///     assert_eq!(Some((2, 2)), drain.next());
@@ -1253,11 +1290,11 @@ impl<T> Slab<T> {
     ///
     /// assert!(slab.is_empty());
     /// ```
-    pub fn drain(&mut self) -> Drain<'_, T> {
+    pub fn drain_with_keys(&mut self) -> DrainWithKeys<'_, T> {
         let old_len = self.len;
         self.len = 0;
         self.next = 0;
-        Drain {
+        DrainWithKeys {
             inner: self.entries.drain(..).enumerate(),
             len: old_len,
         }
@@ -1407,6 +1444,12 @@ where
         fmt.debug_struct("IterMut")
             .field("remaining", &self.len)
             .finish()
+    }
+}
+
+impl<T> fmt::Debug for DrainWithKeys<'_, T> {
+    fn fmt(&self, fmt: &mut fmt::Formatter<'_>) -> fmt::Result {
+        fmt.debug_struct("DrainWithKeys").finish()
     }
 }
 
@@ -1611,6 +1654,32 @@ impl<T> FusedIterator for IterMut<'_, T> {}
 // ===== Drain =====
 
 impl<T> Iterator for Drain<'_, T> {
+    type Item = T;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        self.inner.next().map(|(_, v)| v)
+    }
+
+    fn size_hint(&self) -> (usize, Option<usize>) {
+        self.inner.size_hint()
+    }
+}
+
+impl<T> DoubleEndedIterator for Drain<'_, T> {
+    fn next_back(&mut self) -> Option<Self::Item> {
+        self.inner.next_back().map(|(_, v)| v)
+    }
+}
+
+impl<T> ExactSizeIterator for Drain<'_, T> {
+    fn len(&self) -> usize {
+        self.inner.len()
+    }
+}
+
+impl<T> FusedIterator for Drain<'_, T> {}
+
+impl<T> Iterator for DrainWithKeys<'_, T> {
     type Item = (usize, T);
 
     fn next(&mut self) -> Option<Self::Item> {
@@ -1630,7 +1699,7 @@ impl<T> Iterator for Drain<'_, T> {
     }
 }
 
-impl<T> DoubleEndedIterator for Drain<'_, T> {
+impl<T> DoubleEndedIterator for DrainWithKeys<'_, T> {
     fn next_back(&mut self) -> Option<Self::Item> {
         while let Some((key, entry)) = self.inner.next_back() {
             if let Entry::Occupied(v) = entry {
@@ -1644,10 +1713,10 @@ impl<T> DoubleEndedIterator for Drain<'_, T> {
     }
 }
 
-impl<T> ExactSizeIterator for Drain<'_, T> {
+impl<T> ExactSizeIterator for DrainWithKeys<'_, T> {
     fn len(&self) -> usize {
         self.len
     }
 }
 
-impl<T> FusedIterator for Drain<'_, T> {}
+impl<T> FusedIterator for DrainWithKeys<'_, T> {}

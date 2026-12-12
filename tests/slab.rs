@@ -660,9 +660,9 @@ fn fully_consumed_drain() {
 
     {
         let mut drain = slab.drain();
-        assert_eq!(Some((0, 0)), drain.next());
-        assert_eq!(Some((1, 1)), drain.next());
-        assert_eq!(Some((2, 2)), drain.next());
+        assert_eq!(Some(0), drain.next());
+        assert_eq!(Some(1), drain.next());
+        assert_eq!(Some(2), drain.next());
         assert_eq!(None, drain.next());
     }
 
@@ -679,14 +679,14 @@ fn partially_consumed_drain() {
 
     {
         let mut drain = slab.drain();
-        assert_eq!(Some((0, 0)), drain.next());
+        assert_eq!(Some(0), drain.next());
     }
 
     assert!(slab.is_empty())
 }
 
 #[test]
-fn drain() {
+fn drain_with_keys() {
     let mut slab = Slab::new();
 
     for i in 0..8 {
@@ -698,10 +698,11 @@ fn drain() {
     slab.remove(7);
 
     let vals: Vec<_> = slab
-        .drain()
+        .drain_with_keys()
         .inspect(|&(key, val)| assert_eq!(key, val))
         .map(|(_, val)| val)
         .collect();
+
     assert_eq!(vals, vec![1, 2, 3, 6]);
 }
 
@@ -714,13 +715,9 @@ fn drain_rev() {
     slab.remove(9);
 
     let mut drain = slab.drain();
-    assert_eq!(drain.next_back(), Some((8, 8)));
+    assert_eq!(drain.next_back(), Some(8));
 
-    let vals: Vec<_> = drain
-        .inspect(|&(key, val)| assert_eq!(key, val))
-        .map(|(_, v)| v)
-        .rev()
-        .collect();
+    let vals: Vec<_> = drain.rev().collect();
     assert_eq!(vals, (0..8).rev().collect::<Vec<_>>());
 }
 
